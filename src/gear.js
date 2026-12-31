@@ -56,6 +56,8 @@ export const slots = [
   '主手',
   '副手',
   '其他',
+  '前发',
+  '后发',
 ]
 export const anchors = [
   [0, 0.966, -0.018],
@@ -74,6 +76,8 @@ export const anchors = [
   [-0.142, 0.46, 0.007],
   [0.142, 0.46, 0.007],
   [0, 0.5, 0],
+  [0, 0.94, 0.035],
+  [0, 0.91, -0.045],
 ]
 export const nameOf = (z) => (z === 'Head' || z === 'Shorts' ? z : 'Body_' + z)
 // Waist, shoulders and head on the revised female mesh sit 42 mm lower.

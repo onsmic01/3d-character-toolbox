@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 const input = process.argv[2]
 if (!input) throw Error('请指定工具箱保存的 .toolbox.json 文件')
 const saved = JSON.parse(fs.readFileSync(input, 'utf8'))
-assert(saved.format === 'character-kit-1' && saved.base === 'male-r01')
+assert(saved.format === 'character-kit-1' && ['male-r01', 'female-r01'].includes(saved.base))
 const dir = 'assets/equipment',
   catalog = path.join(dir, 'catalog.json'),
   data = JSON.parse(fs.readFileSync(catalog, 'utf8'))
@@ -17,7 +17,7 @@ for (let content of saved.items) {
       typeof name === 'string' &&
       Number.isInteger(slot) &&
       slot >= 0 &&
-      slot < 16,
+      slot < 18,
   )
   const glb = Buffer.from(bytes, 'base64')
   assert(

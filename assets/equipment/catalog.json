@@ -1,1 +1,34 @@
-[]
+[
+  {
+    "id": "user-silvermist-Head",
+    "name": "银雾 · 头模",
+    "slot": 1,
+    "fit": false,
+    "hide": [
+      0
+    ],
+    "file": "silver-mist/Head.glb",
+    "body": "female-r01",
+    "collection": "silver-mist"
+  },
+  {
+    "id": "user-silvermist-FrontHair",
+    "name": "银雾 · 前发",
+    "slot": 16,
+    "fit": false,
+    "hide": [],
+    "file": "silver-mist/FrontHair.glb",
+    "body": "female-r01",
+    "collection": "silver-mist"
+  },
+  {
+    "id": "user-silvermist-BackHair",
+    "name": "银雾 · 后发",
+    "slot": 17,
+    "fit": false,
+    "hide": [],
+    "file": "silver-mist/BackHair.glb",
+    "body": "female-r01",
+    "collection": "silver-mist"
+  }
+]

@@ -238,6 +238,9 @@ async function glb(bytes) {
   return (await loader.parseAsync(b, '')).scene
 }
 const bodies = new Map()
+const silver = (it) => it.collection === 'silver-mist'
+const compatible = (it) => !it.body || it.body === bodyKey
+let silverSkin
 let bodyKey = 'male-r01'
 let base,
   items = [],
@@ -265,6 +268,7 @@ function remember(node, zone = -1) {
     original.set(m, {
       mat,
       tint: mat.color.clone(),
+      map: mat.map,
       zone,
       wire: new T.MeshBasicMaterial({ color: 0x344b59, wireframe: true }),
       block: new T.MeshStandardMaterial({ color: colors[zone] || 0x7caa95, side: T.DoubleSide }),
@@ -336,16 +340,22 @@ function sync() {
   zones.forEach((z, i) => (base.getObjectByName(nameOf(z)).visible = !hidden.has(i)))
   root.scale.set(width, height, width)
   let tris = 0
+  const head = items.find((it) => silver(it) && it.slot === 1 && it.state.wear)
+  const complexion = new T.Color(skin)
+  if (head) complexion.multiply(new T.Color(head.state.color))
   function surfaceMode(obj, col) {
     obj.traverse((m) => {
       if (!m.isMesh) return
       const r = original.get(m)
+      if (bodyKey === 'female-r01' && r.zone >= 1) {
+        r.mat.map = head ? silverSkin : r.map
+      }
       r.mat.color.copy(r.tint).multiply(new T.Color(col))
       m.material = [r.mat, white, r.wire, r.block][mode]
     })
   }
-  surfaceMode(base, skin)
-  for (const it of items) surfaceMode(it.g, it.state.color)
+  surfaceMode(base, complexion)
+  for (const it of items) surfaceMode(it.g, it === head ? complexion : it.state.color)
   root.traverseVisible((m) => {
     if (m.isMesh) tris += (m.geometry.index || m.geometry.attributes.position).count / 3
   })
@@ -373,7 +383,12 @@ function render() {
   sync()
 }
 function wear(it, v) {
-  if (v) for (const j of items) if (j.slot === it.slot) j.state.wear = false
+  // Slot 2 is a complete hairstyle. Slots 16 and 17 coexist.
+  const part = (slot) => slot === 16 || slot === 17
+  if (v) for (const j of items) {
+    if (j.slot === it.slot || (part(j.slot) && it.slot === 2) || (part(it.slot) && j.slot === 2))
+      j.state.wear = false
+  }
   it.state.wear = v
 }
 function pick(it) {
@@ -386,7 +401,7 @@ function library() {
   const filter = $('filter').value,
     query = $('search').value.toLowerCase().trim()
   const found = items.filter(
-    (i) => (filter === '' || i.slot === +filter) && (i.name + slots[i.slot]).toLowerCase().includes(query),
+    (i) => compatible(i) && (filter === '' || i.slot === +filter) && (i.name + slots[i.slot]).toLowerCase().includes(query),
   )
   $('total').textContent = found.length + ' 件'
   $('items').innerHTML =
@@ -513,7 +528,9 @@ function inspect() {
           (!worn.length ? 'checked' : '') +
           '">基础体型</button><button id="starter" class="' +
           (worn.length === 7 && worn.every((a) => a.sample && a.slot < 8) ? 'checked' : '') +
-          '">冒险者</button></div>',
+          '">冒险者</button><button id="silver" class="' +
+          (worn.filter(silver).length === 3 ? 'checked' : '') +
+          '" title="切换女性并穿戴银雾头模、前发与后发">银雾</button></div>',
       ) +
       block(
         '整体比例',
@@ -572,6 +589,14 @@ function inspect() {
     }
     $('bare').onclick = () => preset(false)
     $('starter').onclick = () => preset(true)
+    $('silver').onclick = () => {
+      switchBody('female-r01')
+      for (const item of items.filter(silver)) wear(item, true)
+      chosen = tool = ''
+      $('search').value = $('filter').value = ''
+      changed()
+      render()
+    }
   } else if (tab === 2) {
     el.innerHTML =
       block(
@@ -779,7 +804,7 @@ async function external(info) {
     const group = new T.Group()
     group.add(g)
     const scl =
-      [0.235, 0.17, 0.21, 0.16, 0.31, 0.49, 0.2, 0.31, 0.12, 0.12, 0.19, 0.42, 0.3, 0.4, 0.26, 0.26][
+      [0.235, 0.17, 0.21, 0.16, 0.31, 0.49, 0.2, 0.31, 0.12, 0.12, 0.19, 0.42, 0.3, 0.4, 0.26, 0.26, 0.17, 0.24][
         info.slot
       ] / r
     group.scale.setScalar(scl)
@@ -892,14 +917,14 @@ $('save').onclick = () => {
     height,
     skin,
     manual: [...manual],
-    items: items.map(({ id, name, slot, state, bytes, fit, hide, sample }) => ({
+    items: items.map(({ id, name, slot, state, bytes, fit, hide, sample, catalog }) => ({
       id,
       name,
       slot,
       state,
       fit,
       hide,
-      bytes: sample ? undefined : bytes,
+      bytes: sample || catalog ? undefined : bytes,
     })),
   }
   download(JSON.stringify(state), bodyLabel() + '-穿搭.toolbox.json', 'application/json')
@@ -956,6 +981,7 @@ $('project').onchange = async () => {
       if (state.wear) wear(it, true)
     }
     switchBody(obj.base)
+    for (const it of items) if (!compatible(it)) it.state.wear = false
     width = clamp(obj.width, 0.75, 1.25)
     height = clamp(obj.height, 0.8, 1.2)
     skin = obj.skin
@@ -991,7 +1017,7 @@ $('guide').onclick = () =>
       ],
       [
         '04　试装',
-        '从左侧导入内嵌贴图的 GLB。原位服装保留原坐标，独立道具可自动居中。选择装备后调整位置、角度、大小，勾选需遮挡的身体分区。',
+        '选择银雾可装上女版头模与两件头发。可单独替换前发和后发，整套发型会卸下两件。也可从左侧导入内嵌贴图的 GLB。原位服装保留原坐标，独立道具可自动居中。选择装备后调整位置、角度、大小，勾选需遮挡的身体分区。',
       ],
       [
         '05　绑定与动画',
@@ -1023,6 +1049,7 @@ function switchBody(id) {
   if (base) root.remove(base)
   bodyKey = id
   base = bodies.get(id)
+  for (const it of items) if (!compatible(it)) it.state.wear = false
   // Raw GLBs stay at their authored coordinates, auto-fit props follow the slot.
   for (const it of items) {
     if (!it.fit) it.node.children[0].position.fromArray(pivotPoint(it)).multiplyScalar(-1)
@@ -1041,10 +1068,16 @@ async function init() {
     zones.forEach((z, i) => remember(body.getObjectByName(nameOf(z)), i))
     bodies.set(id, body)
   }))
+  silverSkin = await new T.TextureLoader(manager).loadAsync('data:image/png;base64,' + window.SILVER_SKIN)
+  silverSkin.colorSpace = T.SRGBColorSpace
+  silverSkin.flipY = false
+  silverSkin.anisotropy = 4
   switchBody('male-r01')
   for (const raw of window.CATALOG) {
     let it = await external(raw)
     it.catalog = true
+    it.collection = raw.collection
+    it.body = raw.body
     if (raw.state) it.state = stateOf({ ...raw.state, wear: false })
     add(it)
   }
