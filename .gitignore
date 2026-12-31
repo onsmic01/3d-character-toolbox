@@ -1,0 +1,9 @@
+node_modules/
+.cache/
+*.blend1
+*.log
+.env*
+.DS_Store
+
+.cache-*/
+*.toolbox.json

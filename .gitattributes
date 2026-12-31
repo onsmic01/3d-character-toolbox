@@ -1,0 +1,7 @@
+* text=auto
+*.glb binary
+*.fbx binary
+*.blend binary
+*.png binary
+*.html text eol=lf
+/3d人物编辑工具箱.html -whitespace linguist-generated=true

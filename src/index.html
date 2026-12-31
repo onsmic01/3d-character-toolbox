@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>3d人物编辑工具箱</title>
+<style>/*STYLE*/</style>
+<body>
+<header><div class="brand"><svg width="35" height="39" viewBox="0 0 36 40" fill="none"><path d="M18 1 34 10 18 19 2 10Z" fill="#6ce0bf"/><path d="M2 13 16.5 21 16.5 38 2 29.5Z" fill="#27a98f"/><path d="M34 13 19.5 21 19.5 38 34 29.5Z" fill="#187462"/><path d="M10 10 18 5.5 26 10 18 14.5Z" fill="#fff"/></svg>3d人物编辑工具箱</div>
+<nav><button id="edit" class="on">角色编辑</button><button id="guide">制作流程</button></nav>
+<div class="actions"><button id="open" title="打开工程文件">@FolderOpen<span>打开工程</span></button><button id="save" title="保存工程文件">@Save<span>保存工程</span></button><button class="primary" id="export">@Download 导出 GLB</button></div></header>
+<main>
+<aside class="library"><div class="section heading"><h2>装备库</h2><button id="import" class="green">@Plus 导入装备</button></div>
+<div class="search">@Search<input id="search" placeholder="搜索装备" autocomplete="off"></div>
+<div class="row slotbar"><select id="filter" aria-label="筛选装备部位"></select><span id="total"></span></div>
+<div id="items"></div><div class="foot"><button id="import2">@Upload 导入本地 GLB</button></div></aside>
+<section id="stage">
+<div class="stageTop"><div class="person">@UserRound <b>男性基础体</b><small>R01</small></div><div id="modes" class="segments"><button data-mode="0" class="checked">材质</button><button data-mode="1">白模</button><button data-mode="2">线框</button><button data-mode="3">分区</button></div></div>
+<div id="surface"></div>
+<div class="toolstrip"><button id="home" title="重置镜头">@Scan</button><button id="grid" title="地面网格" class="checked">@Grid3x3</button><button id="turn" title="自动旋转">@RotateCw</button><button id="shot" title="保存当前视角为 PNG">@Camera</button></div>
+<div class="stageBottom"><div class="segments" id="views"><button data-v="0">正面</button><button data-v="1">朝左</button><button data-v="2">背面</button><button data-v="3">朝右</button><button data-v="4" class="checked">自由</button></div>
+<div class="hint">@Mouse 左键旋转　滚轮缩放　右键平移</div></div>
+<div id="loading">正在加载男性基础模型…</div>
+</section>
+<aside class="props"><div class="section heading"><h2>属性</h2><button class="quiet" id="reset">@RotateCcw 恢复默认</button></div>
+<div class="tabs" id="tabs"><button class="checked" data-tab="0">角色</button><button data-tab="1">装备</button><button data-tab="2">身体分区</button></div>
+<div id="inspector"></div>
+</aside>
+</main>
+<footer><span id="status"><i></i> 本地模式</span><span id="stat"></span><span class="right">Three.js　·　R01　·　静态试装</span></footer>
+<dialog id="pop"><div class="heading"><h2 id="title"></h2><button id="close" aria-label="关闭">@X</button></div><div id="dialogContent"></div></dialog>
+<div id="toast" role="status"></div>
+<input id="file" type="file" accept=".glb" hidden><input id="project" type="file" accept=".json,.toolbox" hidden>
+<!--LICENSE-->
+<script>/*APPLICATION*/</script></body></html>
