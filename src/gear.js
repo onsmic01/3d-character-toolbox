@@ -76,6 +76,12 @@ export const anchors = [
   [0, 0.5, 0],
 ]
 export const nameOf = (z) => (z === 'Head' || z === 'Shorts' ? z : 'Body_' + z)
+// Waist, shoulders and head on the revised female mesh sit 42 mm lower.
+const drop = 0.042
+export const femaleAnchors = anchors.map(([x, y, z], slot) => {
+  const offset = { 5: 0.0342, 6: 0.009, 7: 0.0084, 8: 0.01, 9: 0.012, 13: 0, 14: 0, 15: 0.021 }
+  return [x, y - (offset[slot] ?? drop), z]
+})
 export function kit(base, female = false) {
   const list = []
   let g
@@ -128,18 +134,20 @@ export function kit(base, female = false) {
         if (!o.isMesh) return
         const geo = o.geometry.clone(),
           attr = geo.attributes.position
+        const upper = n < 10 && !(female && n === 5)
         for (let j = 0; j < attr.count; j++) {
           const x = attr.getX(j),
-            y = attr.getY(j),
+            // The shirt is built in the original shoulder frame, the trousers directly on the new legs.
+            y = attr.getY(j) + (female && upper ? drop : 0),
             z = attr.getZ(j)
           const arm = T.MathUtils.smoothstep(Math.abs(x), 0.078, 0.101)
           const cx =
-            n < 10
+            upper
               ? Math.sign(x) * arm * (0.082 + (0.79 - y) * 0.205)
-              : Math.sign(x) * T.MathUtils.smoothstep(0.515 - y, 0, 0.075) * (0.05 + (0.46 - y) * 0.035)
-          const cz = n < 10 ? -0.008 - arm * 0.014 : -0.015
-          const r = n < 10 ? 1.11 + 0.16 * arm : 1.09
-          const y2 = n < 10 ? y + (y - 0.697) * 0.034 - 0.011 * arm : y
+              : Math.sign(x) * T.MathUtils.smoothstep((female ? 0.515 - drop : 0.515) - y, 0, 0.075) * (female ? 0.05 : 0.05 + (0.46 - y) * 0.035)
+          const cz = upper ? -0.008 - arm * 0.014 : -0.015
+          const r = upper ? 1.11 + 0.16 * arm : 1.09
+          const y2 = upper ? y + (y - 0.697) * 0.034 - 0.011 * arm : y
           attr.setXYZ(j, cx + (x - cx) * r, y2, cz + (z - cz) * r)
         }
         geo.computeBoundingSphere()
@@ -442,7 +450,28 @@ export function kit(base, female = false) {
     gear('scarf').position.y += 0.013
     gear('satchel').position.y += 0.033
     gear('satchel').scale.x = 0.95
-    for (const shoe of gear('boots').children) shoe.position.x *= 0.82
+    for (const id of ['field', 'scarf', 'linen', 'satchel', 'hair']) gear(id).position.y -= drop
+    for (const part of gear('satchel').children) {
+      if (part.geometry.type !== 'LatheGeometry') continue
+      const attr = part.geometry.attributes.position
+      for (let j = 0; j < attr.count; ++j) {
+        const z = attr.getZ(j)
+        if (z < 0) attr.setZ(j, z * 1.23)
+      }
+      part.geometry.computeVertexNormals()
+    }
+    for (const shoe of gear('boots').children) {
+      shoe.position.x *= 0.82
+      for (const part of shoe.children) {
+        if (part.geometry.type !== 'LatheGeometry') continue
+        const attr = part.geometry.attributes.position
+        for (let j = 0; j < attr.count; ++j) {
+          const y = attr.getY(j)
+          if (y > 0.08) attr.setY(j, 0.08 + (y - 0.08) * 0.886)
+        }
+        part.geometry.computeVertexNormals()
+      }
+    }
   }
   return list
 }

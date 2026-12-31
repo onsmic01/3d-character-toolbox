@@ -28,7 +28,7 @@ import {
   Scale3d,
   ChevronRight,
 } from 'lucide'
-import { kit, zones, labels, slots, anchors, nameOf } from './gear.js'
+import { kit, zones, labels, slots, anchors, femaleAnchors, nameOf } from './gear.js'
 const icons = {
   FolderOpen,
   Save,
@@ -292,8 +292,11 @@ function thumbnail(node) {
   thumbRenderer.render(s, a)
   return thumbRenderer.domElement.toDataURL()
 }
+function pivotPoint(it) {
+  return (bodyKey === 'female-r01' ? femaleAnchors : anchors)[it.slot]
+}
 function add(it, wear = false) {
-  const a = anchors[it.slot],
+  const a = it.fit ? anchors[it.slot] : pivotPoint(it),
     pivot = new T.Group(),
     offset = new T.Group()
   pivot.name = 'Slot_' + it.id
@@ -318,7 +321,7 @@ function add(it, wear = false) {
 function apply(it) {
   const o = it.node,
     s = it.state
-  o.position.fromArray(anchors[it.slot]).add(new T.Vector3(...s.pos))
+  o.position.fromArray(pivotPoint(it)).add(new T.Vector3(...s.pos))
   o.rotation.set(...s.rot.map(T.MathUtils.degToRad))
   o.scale.fromArray(s.size)
   o.visible = s.wear
@@ -710,7 +713,7 @@ gizmo.addEventListener('objectChange', () => {
   if (!it || !gizmo.object) return
   const o = it.node,
     s = it.state
-  s.pos = o.position.toArray().map((x, j) => x - anchors[it.slot][j])
+  s.pos = o.position.toArray().map((x, j) => x - pivotPoint(it)[j])
   s.rot = o.rotation.toArray().slice(0, 3).map(T.MathUtils.radToDeg)
   s.size = o.scale.toArray().map((x) => clamp(x, 0.001, 100))
   for (let a of all('[data-k]')) a.value = fix(s[a.dataset.k][+a.dataset.j])
@@ -1020,6 +1023,10 @@ function switchBody(id) {
   if (base) root.remove(base)
   bodyKey = id
   base = bodies.get(id)
+  // Raw GLBs stay at their authored coordinates, auto-fit props follow the slot.
+  for (const it of items) {
+    if (!it.fit) it.node.children[0].position.fromArray(pivotPoint(it)).multiplyScalar(-1)
+  }
   $('activeBody').textContent = bodyLabel()
   root.add(base)
   for (const it of kit(base, id === 'female-r01')) {
