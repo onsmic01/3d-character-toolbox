@@ -237,6 +237,8 @@ async function glb(bytes) {
     throw Error('只支持内嵌贴图的 GLB')
   return (await loader.parseAsync(b, '')).scene
 }
+const bodies = new Map()
+let bodyKey = 'male-r01'
 let base,
   items = [],
   chosen = '',
@@ -496,6 +498,13 @@ function inspect() {
   if (tab === 0) {
     el.innerHTML =
       block(
+        '基础角色',
+        '<div class="segments">' + ['male-r01','female-r01'].map((id, i) =>
+          '<button data-body="' + id + '" aria-pressed="' + (id === bodyKey) + '" class="' +
+            (id === bodyKey ? 'checked' : '') + '">' + (i ? '女性' : '男性') + '</button>'
+        ).join('') + '</div>',
+      ) +
+      block(
         '试装方案',
         '<div class="segments"><button id="bare" class="' +
           (!worn.length ? 'checked' : '') +
@@ -552,6 +561,12 @@ function inspect() {
         changed()
         render()
       }
+    for (const btn of all('[data-body]')) btn.onclick = () => {
+      if (bodyKey === btn.dataset.body) return
+      switchBody(btn.dataset.body)
+      changed()
+      render()
+    }
     $('bare').onclick = () => preset(false)
     $('starter').onclick = () => preset(true)
   } else if (tab === 2) {
@@ -858,7 +873,7 @@ async function exportGLB(it = null) {
     if (!count) throw Error('没有可见物体')
     visible.updateMatrixWorld(true)
     const bin = await new GLTFExporter().parseAsync(visible, { binary: true, onlyVisible: true, trs: true })
-    download(bin, (it ? it.name : '冒险者-当前穿搭') + '.glb', 'model/gltf-binary')
+    download(bin, (it ? it.name : bodyLabel() + '-当前穿搭') + '.glb', 'model/gltf-binary')
     toast('已导出静态 GLB')
   } catch (e) {
     console.error(e)
@@ -869,7 +884,7 @@ $('export').onclick = () => exportGLB()
 $('save').onclick = () => {
   const state = {
     format: 'character-kit-1',
-    base: 'male-r01',
+    base: bodyKey,
     width,
     height,
     skin,
@@ -884,7 +899,7 @@ $('save').onclick = () => {
       bytes: sample ? undefined : bytes,
     })),
   }
-  download(JSON.stringify(state), '男性角色-穿搭.toolbox.json', 'application/json')
+  download(JSON.stringify(state), bodyLabel() + '-穿搭.toolbox.json', 'application/json')
   dirty = false
   $('status').innerHTML = '<i></i> 已生成本地工程'
   toast('工程已下载，包含导入的装备')
@@ -915,7 +930,7 @@ $('project').onchange = async () => {
     const obj = JSON.parse(await f.text())
     if (
       obj.format !== 'character-kit-1' ||
-      obj.base !== 'male-r01' ||
+      !bodies.has(obj.base) ||
       !Array.isArray(obj.items) ||
       !/^#[0-9a-f]{6}$/i.test(obj.skin)
     )
@@ -937,6 +952,7 @@ $('project').onchange = async () => {
       if (newItem) add(it)
       if (state.wear) wear(it, true)
     }
+    switchBody(obj.base)
     width = clamp(obj.width, 0.75, 1.25)
     height = clamp(obj.height, 0.8, 1.2)
     skin = obj.skin
@@ -964,11 +980,11 @@ $('guide').onclick = () =>
       ],
       [
         '02　生成网格',
-        '在 Tripo 优先试用智能网格、多视图、约 5,000 四边面。先检查肩、手、腰胯和膝盖。定稿后再做 UV 和 2K 底色。',
+        '在 Tripo 优先试用智能网格、多视图、约 5,000 四边面。先检查肩、手、腰胯和膝盖。定稿后再做 UV 和 2K 去光底色。',
       ],
       [
         '03　修复与分件',
-        '在 Blender 中修补身体，分离头部和短裤。R01 保留 16 点颈口、16 个身体区域和完整白色底层。使用 .blend 主文件编辑。',
+        '在 Blender 中修补身体，分离头部和短裤。男女均有 16 个身体区域和白色底层。男性颈口 16 点，女性 14 点。使用 .blend 主文件编辑。',
       ],
       [
         '04　试装',
@@ -992,11 +1008,33 @@ window.addEventListener('beforeunload', (e) => {
     e.returnValue = true
   }
 })
-async function init() {
-  base = await glb(window.BASE)
+function bodyLabel() {
+  return bodyKey === 'male-r01' ? '男性基础体' : '女性基础体'
+}
+function switchBody(id) {
+  if (base && id === bodyKey) return
+  // Keep imported items, per-slot adjustments and manual masks across body changes.
+  const samples = items.filter((it) => it.sample)
+  const stored = new Map(samples.map((it) => [it.id, it.state]))
+  for (const it of samples) remove(it)
+  if (base) root.remove(base)
+  bodyKey = id
+  base = bodies.get(id)
+  $('activeBody').textContent = bodyLabel()
   root.add(base)
-  zones.forEach((z, i) => remember(base.getObjectByName(nameOf(z)), i))
-  for (const it of kit(base)) add(it, it.slot < 8)
+  for (const it of kit(base, id === 'female-r01')) {
+    it.state = stored.get(it.id)
+    add(it, false)
+  }
+  items.sort((a,b) => Number(!!b.sample) - Number(!!a.sample))
+}
+async function init() {
+  await Promise.all([['male-r01', window.BASE], ['female-r01', window.FEMALE]].map(async ([id, bytes]) => {
+    const body = await glb(bytes)
+    zones.forEach((z, i) => remember(body.getObjectByName(nameOf(z)), i))
+    bodies.set(id, body)
+  }))
+  switchBody('male-r01')
   for (const raw of window.CATALOG) {
     let it = await external(raw)
     it.catalog = true

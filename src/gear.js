@@ -76,7 +76,7 @@ export const anchors = [
   [0, 0.5, 0],
 ]
 export const nameOf = (z) => (z === 'Head' || z === 'Shorts' ? z : 'Body_' + z)
-export function kit(base) {
+export function kit(base, female = false) {
   const list = []
   let g
   function start(id, name, slot, hide = []) {
@@ -238,7 +238,7 @@ export function kit(base) {
   cloth([6, 7], cream, 1.19, 0.725, 1.045)
   for (let s of [-1, 1]) {
     let cup = new T.Group()
-    cup.position.set(s * 0.117, 0.636, -0.026)
+    cup.position.set(s * (female ? 0.119 : 0.117), female ? 0.66 : 0.636, -0.026)
     cup.rotation.z = s * 0.245
     g.add(cup)
     ring(
@@ -254,14 +254,14 @@ export function kit(base) {
       0.97,
       cup,
     )
-    const strap = box(s * 0.051, 0.695, 0.052, 0.015, 0.173, 0.008, hide)
+    const strap = box(s * 0.051, female ? 0.709 : 0.695, female ? 0.049 : 0.052, 0.015, female ? 0.159 : 0.173, 0.008, hide)
     strap.rotation.z = -s * 0.075
-    strap.rotation.x = 0.035
-    box(s * 0.051, 0.685, 0.057, 0.018, 0.011, 0.006, gold)
+    strap.rotation.x = female ? 0.14 : 0.035
+    box(s * 0.051, 0.685, female ? 0.051 : 0.057, 0.018, 0.011, 0.006, gold)
     const shoulder = ball(s * 0.057, 0.78, -0.01, 0.009, 0.032, 0.065, hide)
     shoulder.rotation.x = -0.12
   }
-  for (let i = 0; i < 3; i++) ball(0, 0.73 - i * 0.028, 0.058, 0.004, 0.004, 0.003, hide)
+  for (let i = 0; i < 3; i++) ball(0, 0.73 - i * 0.028, female ? [0.067, 0.053, 0.041][i] : 0.058, 0.004, 0.004, 0.003, hide)
   start('pants', '靛蓝长裤', 5, [1, 5, 12, 13, 14, 15])
   cloth([5], ink, 1.095, 0.52, 1.13)
   cloth([12, 13, 14, 15], ink, 1.047, 0.31, 1.028)
@@ -434,6 +434,15 @@ export function kit(base) {
   for (let i = 0; i < 12; i++) {
     let a = (i * Math.PI) / 6
     ball(0.113 * Math.sin(a), 0.113 * Math.cos(a), 0.021, 0.005, 0.005, 0.005, 0xd29142, q)
+  }
+  if (female) {
+    const gear = (id) => list.find((it) => it.id === id).g
+    gear('hair').position.y += 0.006
+    gear('field').position.y += 0.006
+    gear('scarf').position.y += 0.013
+    gear('satchel').position.y += 0.033
+    gear('satchel').scale.x = 0.95
+    for (const shoe of gear('boots').children) shoe.position.x *= 0.82
   }
   return list
 }

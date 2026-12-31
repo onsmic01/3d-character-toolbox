@@ -27,6 +27,7 @@ const js = process.env.PREBUNDLE
       }).outputFiles[0].text
 const read = (p) => fs.readFileSync(p, 'utf8')
 const model = fs.readFileSync('assets/characters/male-r01/Adventurer_Zones.glb').toString('base64')
+const female = fs.readFileSync('assets/characters/female-r01/Adventurer_Zones.glb').toString('base64')
 const eq = JSON.parse(read('assets/equipment/catalog.json')).map(({ file, ...meta }) => ({
   ...meta,
   bytes: fs.readFileSync('assets/equipment/' + file).toString('base64'),
@@ -36,7 +37,7 @@ const html = read('src/index.html')
   .replace(
     '/*APPLICATION*/',
     () =>
-      'window.BASE="' +
+      'window.FEMALE="' + female + '";window.BASE="' +
       model +
       '";window.CATALOG=' +
       JSON.stringify(eq).replaceAll('<', '\\u003c') +

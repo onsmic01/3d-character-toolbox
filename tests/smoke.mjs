@@ -41,6 +41,27 @@ try {
     return JSON.parse(buf.toString('utf8', 20, 20 + buf.readUInt32LE(12)))
   }
   await pic('start')
+  await p.click('[data-body="female-r01"]')
+  assert.match(await p.innerText('#stat'), /10,?236/)
+  await pic('female')
+  const girl = parse(await fs.readFile(await get('#export', 'female.glb')))
+  assert(girl.images?.length >= 2)
+  assert(girl.nodes.some((n) => n.name === 'Head'))
+  await p.click('#starter')
+  await pic('girlGear')
+  await p.click('[data-v="2"]')
+  await pic('girlBack')
+  await p.click('[data-v="1"]')
+  await pic('girlSide')
+  await p.click('#home')
+  const lookF = await get('#save', 'female.json')
+  assert.equal(JSON.parse(await fs.readFile(lookF, 'utf8')).base, 'female-r01')
+  await p.click('[data-body="male-r01"]')
+  assert.equal(await p.locator('.tile.worn').count(), 7)
+  await p.setInputFiles('#project', lookF)
+  await p.waitForSelector('[data-body="female-r01"].checked')
+  assert.equal(await p.locator('.tile.worn').count(), 7)
+  await p.click('[data-body="male-r01"]')
   await p.click('#bare')
   assert.match(await p.innerText('#stat'), /9,?546/)
   await p.click('[data-tab="2"]')
@@ -92,7 +113,7 @@ try {
   await pic('mobile')
   assert.deepEqual(errors, [])
   console.log(
-    'Passed: offline load, masks, equipment, transform, GLB export, reimport, project round trip, image embedding, visibility',
+    'Passed: offline load, both characters, masks, equipment, transform, GLB export, reimport, project round trip, image embedding, visibility',
   )
 } finally {
   await b.close()
